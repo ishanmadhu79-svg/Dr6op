@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dr6op — Drop & Share</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◈</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0c0c0c;
+      --panel: #131313;
+      --border: #222;
+      --ba: #333;
+      --text: #f0f0f0;
+      --muted: #666;
+      --dim: #3a3a3a;
+      --accent: #e8ff5a;
+      --error: #ff5a5a;
+      --mono: 'Space Mono', monospace;
+      --display: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 1rem;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(#1c1c1c 1px, transparent 1px),
+        linear-gradient(90deg, #1c1c1c 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header, main, footer { position: relative; z-index: 1; }
+
+    /* Header */
+    header {
+      text-align: center;
+      padding: 2.5rem 0 1.5rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .logo-icon {
+      font-size: 2rem;
+      color: var(--accent);
+      display: inline-block;
+      animation: spin 12s linear infinite;
+    }
+
+    .logo-text {
+      font-family: var(--display);
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    .logo-y { color: var(--accent); }
+
+    .tagline {
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      margin-top: 0.4rem;
+    }
+
+    /* Main panel */
+    main {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      overflow: hidden;
+    }
+
+    .tab {
+      padding: 0.875rem;
+      background: var(--panel);
+      border: none;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .tab:first-child { border-right: 1px solid var(--border); }
+    .tab:hover { background: #1a1a1a; color: var(--text); }
+
+    .tab.active {
+      color: var(--accent);
+      background: rgba(232,255,90,0.05);
+    }
+
+    .tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    /* Panel */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 1.75rem;
+      min-height: 400px;
+    }
+
+    .section { display: none; flex-direction: column; gap: 1.1rem; }
+    .section.active { display: flex; }
+
+    h2 {
+      font-family: var(--display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sub { font-size: 0.74rem; color: var(--muted); margin-top: -0.6rem; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--ba);
+      border-radius: 8px;
+      padding: 2.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .dropzone:hover, .dropzone.drag {
+      border-color: var(--accent);
+      background: rgba(232,255,90,0.03);
+    }
+
+    .dropzone.has-file {
+      border-style: solid;
+      border-color: rgba(232,255,90,0.4);
+      background: rgba(232,255,90,0.04);
+    }
+
+    .drop-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .drop-main { font-family: var(--display); font-size: 0.95rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .drop-sub { font-size: 0.73rem; color: var(--muted); }
+    .drop-link { color: var(--accent); text-decoration: underline; cursor: pointer; }
+    .drop-limit { font-size: 0.66rem; color: #444; margin-top: 0.5rem; }
+
+    .file-chosen { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+    .file-icon { font-size: 2.5rem; }
+    .file-name { font-size: 0.85rem; font-weight: 700; word-break: break-all; max-width: 100%; }
+    .file-size { font-size: 0.72rem; color: var(--muted); }
+
+    .rm-btn {
+      margin-top: 0.4rem;
+      background: transparent;
+      border: 1px solid var(--ba);
+      color: var(--error);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* Progress */
+    .progress-wrap { display: flex; align-items: center; gap: 0.75rem; }
+    .progress-bar { flex: 1; height: 3px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; width: 0%; transition: width 0.2s; }
+    .progress-pct { font-size: 0.68rem; color: var(--muted); min-width: 2.2rem; }
+
+    /* Buttons */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      width: 100%;
+    }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #0c0c0c; }
+    .btn-primary:hover:not(:disabled) { background: #d4eb3e; transform: translateY(-1px); }
+
+    .btn-outline { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-outline:hover:not(:disabled) { color: var(--text); border-color: var(--ba); }
+
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--ba); }
+    .btn-ghost:hover:not(:disabled) { background: #1a1a1a; color: var(--text); }
+
+    .btn-sm { width: auto; padding: 0.5rem 0.875rem; font-size: 0.7rem; }
+
+    /* Result box */
+    .result-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.5rem;
+      background: rgba(232,255,90,0.04);
+      border: 1px solid rgba(232,255,90,0.2);
+      border-radius: 8px;
+    }
+
+    .check {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0c0c0c;
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .code-label { font-size: 0.62rem; letter-spacing: 0.25em; color: var(--muted); text-transform: uppercase; }
+
+    .chars { display: flex; gap: 0.4rem; }
+
+    .char-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px; height: 54px;
+      background: var(--bg);
+      border: 1.5px solid var(--ba);
+      border-radius: 4px;
+      font-family: var(--display);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+    }
+
+    .code-hint { font-size: 0.7rem; color: var(--muted); text-align: center; max-width: 260px; }
+
+    .code-acts { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .meta-row .expiry { color: var(--accent); font-weight: 700; }
+    .meta-row .lock { color: #ffa500; }
+
+    .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+    .qr-img { width: 130px; height: 130px; border: 2px solid var(--ba); border-radius: 4px; background: #fff; padding: 4px; }
+    .qr-hint { font-size: 0.66rem; color: var(--muted); }
+
+    /* Password toggle */
+    .pw-toggle {
+      background: transparent; border: none;
+      color: var(--muted); font-family: var(--mono);
+      font-size: 0.72rem; cursor: pointer; text-align: left;
+    }
+    .pw-toggle:hover { color: var(--text); }
+
+    .pw-input {
+      background: var(--bg);
+      border: 1px solid var(--ba);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      padding: 0.6rem 0.8rem;
+      outline: none;
+      width: 100%;
+      display: none;
+    }
+    .pw-input:focus { border-color: var(--accent); }
+    .pw-input.visible { display: block; }
+    .pw-input::placeholder { color: #3a3a3a; }
+
+    /* Code inputs (retrieve) */
+    .code-inputs { display: flex; gap: 0.45rem; justify-content: center; }
+
+    .ci {
+      width: 52px; height: 60px;
+      background: var(--bg);
+      border: 1.5px solid var(--ba);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: var(--display);
+      font-size: 1.4rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+      text-transform: uppercase;
+      transition: border-color 0.15s;
+    }
+
+    .ci::placeholder { color: #2a2a2a; font-size: 1rem; }
+    .ci:focus { border-color: var(--accent); background: rgba(232,255,90,0.04); }
+    .ci.filled { color: var(--accent); border-color: rgba(232,255,90,0.35); }
+    .ci.err { border-color: var(--error) !important; color: var(--error) !important; animation: shake 0.3s ease; }
+
+    .lookup-spin { text-align: center; font-size: 0.72rem; color: var(--muted); animation: pulse 1.2s ease infinite; }
+
+    .err-banner {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: rgba(255,90,90,0.08);
+      border: 1px solid rgba(255,90,90,0.2);
+      border-radius: 4px;
+      padding: 0.7rem 0.9rem;
+      font-size: 0.78rem;
+      color: var(--error);
+    }
+
+    .file-card {
+      display: flex; gap: 1rem; align-items: flex-start;
+      padding: 1rem;
+      background: var(--bg);
+      border: 1px solid var(--ba);
+      border-radius: 8px;
+      animation: fadeUp 0.25s ease;
+    }
+
+    .fc-icon { font-size: 2.5rem; flex-shrink: 0; }
+    .fc-info { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+    .fc-name { font-size: 0.85rem; font-weight: 700; word-break: break-word; }
+    .fc-meta { display: flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; color: var(--muted); flex-wrap: wrap; }
+    .fc-stats { display: flex; gap: 0.6rem; font-size: 0.68rem; color: #444; margin-top: 0.1rem; }
+    .dot { color: var(--dim); }
+    .fc-expiry { color: var(--accent); font-weight: 700; }
+
+    /* Toast */
+    #toast-wrap { position: fixed; top: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+
+    .toast {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      padding: 0.625rem 1rem;
+      border-radius: 4px;
+      white-space: nowrap;
+      animation: fadeUp 0.25s ease;
+    }
+
+    .toast.error { border-color: rgba(255,90,90,0.4); color: var(--error); }
+
+    footer {
+      padding: 2rem 0 2.5rem;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+    footer p { font-size: 0.64rem; color: #3a3a3a; margin-bottom: 0.3rem; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes popIn { 0%{transform:scale(0.5);opacity:0} 100%{transform:scale(1);opacity:1} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    @media(max-width:480px) {
+      .ci { width: 42px; height: 52px; font-size: 1.2rem; }
+      .char-box { width: 38px; height: 46px; font-size: 1.25rem; }
+      .panel { padding: 1.25rem 0.875rem; }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div id="toast-wrap"></div>
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">◈</span>
+    <span class="logo-text">Dr<span class="logo-y">6</span>op</span>
+  </div>
+  <p class="tagline">Instant · Login-free · Gone in 24h</p>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('upload')">⬆ Drop a File</button>
+    <button class="tab" onclick="switchTab('retrieve')">⬇ Retrieve a File</button>
+  </div>
+
+  <div class="panel">
+
+    <!-- ── Upload Section ─────────────────────────────────────── -->
+    <div id="upload-section" class="section active">
+
+      <div id="upload-form">
+        <h2>Drop a File</h2>
+        <p class="sub">Upload any file and get a 6-character code instantly</p>
+
+        <div
+          class="dropzone"
+          id="dropzone"
+          ondragover="onDragOver(event)"
+          ondragleave="onDragLeave()"
+          ondrop="onDrop(event)"
+          onclick="document.getElementById('file-input').click()"
+        >
+          <input type="file" id="file-input" style="display:none" onchange="onFileSelect(event)" />
+
+          <div id="drop-empty">
+            <div class="drop-icon">⬆️</div>
+            <p class="drop-main">Drag &amp; drop your file here</p>
+            <p class="drop-sub">or <span class="drop-link">browse files</span></p>
+            <p class="drop-limit">Any file type · Max 100MB</p>
+          </div>
+
+          <div id="drop-chosen" class="file-chosen hidden">
+            <div class="file-icon" id="chosen-icon">📦</div>
+            <p class="file-name" id="chosen-name"></p>
+            <p class="file-size" id="chosen-size"></p>
+            <button class="rm-btn" onclick="removeFile(event)">✕ Remove</button>
+          </div>
+        </div>
+
+        <button class="pw-toggle" onclick="togglePassword()">🔒 Add password protection</button>
+        <input type="password" class="pw-input" id="pw-input" placeholder="Enter a password..." />
+
+        <div class="progress-wrap hidden" id="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+          <span class="progress-pct" id="progress-pct">0%</span>
+        </div>
+
+        <button class="btn btn-primary" id="upload-btn" onclick="doUpload()" disabled>
+          Generate Code &amp; Upload
+        </button>
+      </div>
+
+      <!-- Result shown after upload -->
+      <div id="upload-result" class="hidden" style="display:flex;flex-direction:column;gap:1.1rem;">
+        <div class="result-box">
+          <div class="check">✓</div>
+          <p class="code-label">Your Drop Code</p>
+          <div class="chars" id="result-chars"></div>
+          <p class="code-hint">Share this code with anyone to let them retrieve your file</p>
+          <div class="code-acts">
+            <button class="btn btn-primary btn-sm" onclick="copyCode()">Copy Code</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleQR()">Show QR</button>
+            <button class="btn btn-ghost btn-sm" onclick="copyLink()">Copy Link</button>
+          </div>
+          <div id="qr-wrap" class="qr-wrap hidden">
+            <img id="qr-img" class="qr-img" src="" alt="QR Code" />
+            <p class="qr-hint">Scan to retrieve</p>
+          </div>
+        </div>
+
+        <div class="meta-row" id="result-meta"></div>
+
+        <button class="btn btn-outline" onclick="resetUpload()">Drop Another File</button>
+      </div>
+    </div>
+
+    <!-- ── Retrieve Section ───────────────────────────────────── -->
+    <div id="retrieve-section" class="section">
+      <h2>Retrieve a File</h2>
+      <p class="sub">Enter the 6-character drop code</p>
+
+      <div class="code-inputs" id="code-inputs">
+        <input class="ci" maxlength="1" placeholder="·" oninput="ciInput(this,0)" onkeydown="ciKey(event,0)" />
+        <input class="ci" maxlength="1" placeholder="·" oninput="ciInput(this,1)" onkeydown="ciKey(event,1)" />
+        <input class="ci" maxlength="1" placeholder="·" oninput="ciInput(this,2)" onkeydown="ciKey(event,2)" />
+        <input class="ci" maxlength="1" placeholder="·" oninput="ciInput(this,3)" onkeydown="ciKey(event,3)" />
+        <input class="ci" maxlength="1" placeholder="·" oninput="ciInput(this,4)" onkeydown="ciKey(event,4)" />
+        <input class="ci" maxlength="1" placeholder="·" oninput="ciInput(this,5)" onkeydown="ciKey(event,5)" />
+      </div>
+
+      <p class="lookup-spin hidden" id="lookup-spin">Looking up code...</p>
+      <div class="err-banner hidden" id="err-banner">⚠️ <span id="err-text"></span></div>
+
+      <div class="file-card hidden" id="file-card">
+        <div class="fc-icon" id="fc-icon">📦</div>
+        <div class="fc-info">
+          <p class="fc-name" id="fc-name"></p>
+          <div class="fc-meta">
+            <span id="fc-size"></span>
+            <span class="dot">·</span>
+            <span class="fc-expiry" id="fc-expiry"></span>
+          </div>
+          <div class="fc-stats">
+            <span id="fc-downloads"></span>
+            <span id="fc-lock" class="hidden">🔒 Password required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden" id="pw-prompt" style="display:flex;flex-direction:column;gap:0.5rem;">
+        <label style="font-size:0.72rem;color:var(--muted)">🔒 This file requires a password</label>
+        <input type="password" class="pw-input visible" id="retrieve-pw" placeholder="Enter file password..." onkeydown="if(event.key==='Enter')doDownload()" />
+      </div>
+
+      <button class="btn btn-primary hidden" id="download-btn" onclick="doDownload()">⬇ Download File</button>
+      <button class="btn btn-outline hidden" id="try-again-btn" onclick="resetRetrieve()">Try Another Code</button>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <p>Files auto-delete after 24 hours · No account required · Max 100MB</p>
+  <p>◈ Dr6op — ephemeral file sharing</p>
+</footer>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+let selectedFile = null;
+let currentCode = null;
+let currentQR = null;
+let fileRequiresPw = false;
+
+// ── Toast ──────────────────────────────────────────────────────────────────────
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' error' : '');
+  el.textContent = msg;
+  document.getElementById('toast-wrap').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (tab === 'upload' && i === 0) || (tab === 'retrieve' && i === 1));
+  });
+  document.getElementById('upload-section').classList.toggle('active', tab === 'upload');
+  document.getElementById('retrieve-section').classList.toggle('active', tab === 'retrieve');
+}
+
+// ── File helpers ───────────────────────────────────────────────────────────────
+function formatSize(bytes) {
+  if (!bytes) return '0 B';
+  const k = 1024, s = ['B','KB','MB','GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${s[i]}`;
+}
+
+function fileIcon(mime) {
+  if (!mime) return '📦';
+  if (mime.startsWith('image/')) return '🖼️';
+  if (mime.startsWith('video/')) return '🎬';
+  if (mime.includes('pdf')) return '📄';
+  if (mime.includes('word')) return '📝';
+  if (mime.startsWith('text/')) return '📃';
+  if (mime.includes('excel') || mime.includes('spreadsheet')) return '📊';
+  return '📦';
+}
+
+// ── Upload section ─────────────────────────────────────────────────────────────
+function setFile(file) {
+  if (file.size > 100 * 1024 * 1024) { toast('File exceeds 100MB limit', 'error'); return; }
+  selectedFile = file;
+  document.getElementById('drop-empty').classList.add('hidden');
+  const chosen = document.getElementById('drop-chosen');
+  chosen.classList.remove('hidden');
+  document.getElementById('chosen-icon').textContent = fileIcon(file.type);
+  document.getElementById('chosen-name').textContent = file.name;
+  document.getElementById('chosen-size').textContent = formatSize(file.size);
+  document.getElementById('dropzone').classList.add('has-file');
+  document.getElementById('upload-btn').disabled = false;
+}
+
+function onFileSelect(e) { if (e.target.files[0]) setFile(e.target.files[0]); }
+
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.add('drag');
+}
+
+function onDragLeave() {
+  document.getElementById('dropzone').classList.remove('drag');
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+}
+
+function removeFile(e) {
+  e.stopPropagation();
+  selectedFile = null;
+  document.getElementById('drop-empty').classList.remove('hidden');
+  document.getElementById('drop-chosen').classList.add('hidden');
+  document.getElementById('dropzone').classList.remove('has-file');
+  document.getElementById('upload-btn').disabled = true;
+  document.getElementById('file-input').value = '';
+}
+
+let showPw = false;
+function togglePassword() {
+  showPw = !showPw;
+  const btn = document.querySelector('.pw-toggle');
+  const inp = document.getElementById('pw-input');
+  btn.textContent = showPw ? '🔓 Remove password' : '🔒 Add password protection';
+  inp.classList.toggle('visible', showPw);
+  if (!showPw) inp.value = '';
+}
+
+async function doUpload() {
+  if (!selectedFile) return;
+  const btn = document.getElementById('upload-btn');
+  btn.disabled = true;
+  btn.textContent = 'Uploading...';
+
+  const progressWrap = document.getElementById('progress-wrap');
+  const progressFill = document.getElementById('progress-fill');
+  const progressPct = document.getElementById('progress-pct');
+  progressWrap.classList.remove('hidden');
+
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+  const pw = document.getElementById('pw-input').value;
+  if (pw) formData.append('password', pw);
+
+  try {
+    // Use XMLHttpRequest for progress tracking
+    const result = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload');
+      xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          progressFill.style.width = pct + '%';
+          progressPct.textContent = pct + '%';
+        }
+      });
+      xhr.onload = () => {
+        const data = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+        else reject(new Error(data.error || 'Upload failed'));
+      };
+      xhr.onerror = () => reject(new Error('Network error'));
+      xhr.send(formData);
+    });
+
+    currentCode = result.code;
+    currentQR = result.qrCode;
+
+    // Show result
+    document.getElementById('upload-form').classList.add('hidden');
+    const resultEl = document.getElementById('upload-result');
+    resultEl.classList.remove('hidden');
+    resultEl.style.display = 'flex';
+
+    // Render chars with stagger
+    const chars = document.getElementById('result-chars');
+    chars.innerHTML = '';
+    result.code.split('').forEach((c, i) => {
+      const box = document.createElement('div');
+      box.className = 'char-box';
+      box.style.animationDelay = `${i * 0.08}s`;
+      box.textContent = c;
+      chars.appendChild(box);
+    });
+
+    // Meta
+    document.getElementById('result-meta').innerHTML =
+      `<span>${fileIcon(selectedFile.type)} ${result.original}</span>
+       <span style="color:#444">·</span>
+       <span>${formatSize(result.size)}</span>
+       <span style="color:#444">·</span>
+       <span class="expiry">Expires in ${result.timeRemaining}</span>
+       ${result.passwordProtected ? '<span class="lock">🔒 Protected</span>' : ''}`;
+
+    toast('File uploaded! Share your code 🎉');
+  } catch (err) {
+    toast(err.message, 'error');
+    btn.disabled = false;
+    btn.textContent = 'Generate Code & Upload';
+    progressWrap.classList.add('hidden');
+  }
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(currentCode);
+  toast('Code copied!');
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(`${location.origin}/?code=${currentCode}`);
+  toast('Link copied!');
+}
+
+function toggleQR() {
+  const wrap = document.getElementById('qr-wrap');
+  const btn = document.querySelectorAll('.code-acts .btn')[1];
+  const hidden = wrap.classList.toggle('hidden');
+  btn.textContent = hidden ? 'Show QR' : 'Hide QR';
+  if (!hidden && currentQR) document.getElementById('qr-img').src = currentQR;
+}
+
+function resetUpload() {
+  selectedFile = null; currentCode = null; currentQR = null;
+  document.getElementById('upload-form').classList.remove('hidden');
+  const r = document.getElementById('upload-result');
+  r.classList.add('hidden'); r.style.display = 'none';
+  document.getElementById('drop-empty').classList.remove('hidden');
+  document.getElementById('drop-chosen').classList.add('hidden');
+  document.getElementById('dropzone').classList.remove('has-file');
+  document.getElementById('upload-btn').disabled = true;
+  document.getElementById('upload-btn').textContent = 'Generate Code & Upload';
+  document.getElementById('progress-wrap').classList.add('hidden');
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('file-input').value = '';
+  if (showPw) togglePassword();
+}
+
+// ── Retrieve section ───────────────────────────────────────────────────────────
+const ciInputs = () => document.querySelectorAll('.ci');
+
+function getCode() {
+  return Array.from(ciInputs()).map(i => i.value).join('');
+}
+
+function ciInput(el, idx) {
+  el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-1);
+  el.classList.toggle('filled', !!el.value);
+  el.classList.remove('err');
+  if (el.value && idx < 5) ciInputs()[idx + 1].focus();
+  if (getCode().length === 6) lookupCode();
+}
+
+function ciKey(e, idx) {
+  if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+    ciInputs()[idx - 1].focus();
+  }
+  if (e.key === 'Enter' && getCode().length === 6) lookupCode();
+}
+
+// Paste support
+document.addEventListener('paste', (e) => {
+  if (!document.getElementById('retrieve-section').classList.contains('active')) return;
+  const pasted = e.clipboardData.getData('text').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (pasted.length === 6) {
+    const inputs = ciInputs();
+    pasted.split('').forEach((c, i) => { inputs[i].value = c; inputs[i].classList.add('filled'); });
+    lookupCode();
+  }
+});
+
+function showErr(msg) {
+  ciInputs().forEach(i => i.classList.add('err'));
+  document.getElementById('err-text').textContent = msg;
+  document.getElementById('err-banner').classList.remove('hidden');
+  document.getElementById('try-again-btn').classList.remove('hidden');
+}
+
+async function lookupCode() {
+  const code = getCode();
+  if (code.length !== 6) return;
+
+  document.getElementById('lookup-spin').classList.remove('hidden');
+  document.getElementById('err-banner').classList.add('hidden');
+  document.getElementById('file-card').classList.add('hidden');
+  document.getElementById('download-btn').classList.add('hidden');
+  document.getElementById('try-again-btn').classList.add('hidden');
+  document.getElementById('pw-prompt').classList.add('hidden');
+  document.getElementById('pw-prompt').style.display = 'none';
+  fileRequiresPw = false;
+
+  try {
+    const res = await fetch(`/api/file/${code}`);
+    const data = await res.json();
+    document.getElementById('lookup-spin').classList.add('hidden');
+
+    if (!res.ok) { showErr(data.error); return; }
+
+    // Show file card
+    document.getElementById('fc-icon').textContent = fileIcon(data.mimetype);
+    document.getElementById('fc-name').textContent = data.original;
+    document.getElementById('fc-size').textContent = formatSize(data.size);
+    document.getElementById('fc-expiry').textContent = `Expires in ${data.timeRemaining}`;
+    document.getElementById('fc-downloads').textContent = `⬇ ${data.downloads} downloads`;
+    document.getElementById('fc-lock').classList.toggle('hidden', !data.passwordProtected);
+    document.getElementById('file-card').classList.remove('hidden');
+    document.getElementById('download-btn').classList.remove('hidden');
+    document.getElementById('try-again-btn').classList.remove('hidden');
+
+    if (data.passwordProtected) {
+      fileRequiresPw = true;
+      const pp = document.getElementById('pw-prompt');
+      pp.classList.remove('hidden');
+      pp.style.display = 'flex';
+    }
+  } catch (err) {
+    document.getElementById('lookup-spin').classList.add('hidden');
+    showErr('Could not reach server');
+  }
+}
+
+async function doDownload() {
+  const code = getCode();
+  const btn = document.getElementById('download-btn');
+  btn.disabled = true;
+  btn.textContent = 'Preparing...';
+
+  const pw = document.getElementById('retrieve-pw').value;
+
+  try {
+    const res = await fetch(`/api/download/${code}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw || undefined }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json();
+      if (data.requiresPassword) {
+        toast('Incorrect password', 'error');
+      } else {
+        showErr(data.error);
+      }
+      btn.disabled = false;
+      btn.textContent = '⬇ Download File';
+      return;
+    }
+
+    // Trigger download from blob
+    const blob = await res.blob();
+    const filename = res.headers.get('content-disposition')?.match(/filename="(.+)"/)?.[1] || 'download';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    toast(`Downloading ${filename} 📥`);
+
+    // Update count
+    const dlEl = document.getElementById('fc-downloads');
+    const cur = parseInt(dlEl.textContent.replace(/\D/g, '')) || 0;
+    dlEl.textContent = `⬇ ${cur + 1} downloads`;
+  } catch (err) {
+    toast('Download failed', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬇ Download File';
+  }
+}
+
+function resetRetrieve() {
+  ciInputs().forEach(i => { i.value = ''; i.classList.remove('filled', 'err'); });
+  ciInputs()[0].focus();
+  document.getElementById('file-card').classList.add('hidden');
+  document.getElementById('download-btn').classList.add('hidden');
+  document.getElementById('try-again-btn').classList.add('hidden');
+  document.getElementById('err-banner').classList.add('hidden');
+  const pp = document.getElementById('pw-prompt');
+  pp.classList.add('hidden'); pp.style.display = 'none';
+  document.getElementById('retrieve-pw').value = '';
+  fileRequiresPw = false;
+}
+
+// ── Auto-fill code from URL (?code=XXXXXX) ────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code');
+  if (code && /^[A-Z0-9]{6}$/i.test(code)) {
+    switchTab('retrieve');
+    const inputs = ciInputs();
+    code.toUpperCase().split('').forEach((c, i) => {
+      inputs[i].value = c;
+      inputs[i].classList.add('filled');
+    });
+    lookupCode();
+  }
+});
+</script>
+</body>
+</html>
